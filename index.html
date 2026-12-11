@@ -283,14 +283,14 @@
       }
 
       async function backupToSheetInBackground(payload, seq) {
-        let res;
         for (let attempt = 1; attempt <= 2; attempt++) {
           try {
-            res = await window.__workoutBridgeCall(payload);
+            const res = await window.__workoutBridgeCall(payload);
             if (!res || res.ok === false) {
               throw new Error(res?.error || res?.message || '시트 백업 성공 응답 없음');
             }
-            break;
+            // Firebase에 원본을 먼저 저장했으므로 시트 백업 성공으로 마친다.
+            return;
           } catch (error) {
             void logSheetBackupFailure(payload, error, attempt);
             if (attempt === 2) return;
@@ -303,16 +303,6 @@
               const current = rows.slice(1).find(row => String(row[0]) === String(id));
               if (payload.action === 'deleteRecord' ? current : JSON.stringify(current) !== JSON.stringify(payload.row)) return;
             }
-          }
-        }
-        if (seq !== latestWriteSeq) return;
-        if (payload.action === 'saveRecord' && res.row && Array.isArray(cachedMain?.sheets?.[payload.table])) {
-          const rows = cachedMain.sheets[payload.table];
-          const cleanRow = normalizeRow(res.row, TABLE_WIDTHS[payload.table]);
-          const idx = rows.findIndex((r, i) => i > 0 && String(r[0]) === String(cleanRow[0]));
-          if (idx > 0) {
-            rows[idx] = cleanRow;
-            writeCloud('state_main', cachedMain);
           }
         }
       }
